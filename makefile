@@ -24,6 +24,11 @@
 #
 # make all = Make software.
 #
+# make all-variants = Build the six released v0.5 variants and their logging counterparts.
+#
+# Variant switches (see "Variant configuration" below):
+#   make BOARD=MICRO TRIM=0 SHIFT=1 LOG=1 PRODUCT_NAME=MS
+#
 # make clean = Clean out built project files.
 #
 # make coff = Convert ELF to AVR COFF.
@@ -68,10 +73,40 @@ MCU = atmega32u4
 ARCH = AVR8
 
 
-# Target board (see library "Board Types" documentation, NONE for projects not requiring
-# LUFA board drivers). If USER is selected, put custom board drivers in a directory called
-# "Board" inside the application directory.
-BOARD = TEENSY2
+# ---------------- Variant configuration ----------------
+# Knobs can be overridden on the command line, e.g.
+#   make BOARD=MICRO TRIM=0 SHIFT=1 LOG=1 PRODUCT_NAME=MS
+# Defaults reproduce the base build (Teensy2, trim axes, no shift, no logging).
+BOARD        ?= TEENSY2
+TRIM         ?= 1
+SHIFT        ?= 0
+LOG          ?= 0
+PRODUCT_NAME ?= LUFA
+
+$(if $(filter $(BOARD),TEENSY2 MICRO),,$(error BOARD must be TEENSY2 or MICRO))
+$(if $(filter $(TRIM),0 1),,$(error TRIM must be 0 or 1))
+$(if $(filter $(SHIFT),0 1),,$(error SHIFT must be 0 or 1))
+$(if $(filter $(LOG),0 1),,$(error LOG must be 0 or 1))
+$(if $(filter $(PRODUCT_NAME),LUFA MS),,$(error PRODUCT_NAME must be LUFA or MS))
+
+# Each configuration gets its own build tree: -D changes are invisible to dependency files.
+CONFIG_TAG = $(BOARD)-$(if $(filter 1,$(TRIM)),trim,4axis)-shift$(SHIFT)-$(if $(filter 1,$(LOG)),LOG,nolog)-$(PRODUCT_NAME)
+CONFIG_DEFS =
+ifeq ($(BOARD),MICRO)
+CONFIG_DEFS += -DMICRO_PINOUT -DBUT1=PB6 -DLEDBIT=PD5
+endif
+ifeq ($(TRIM),0)
+CONFIG_DEFS += -DFOUR_AXIS_REPORT
+endif
+ifeq ($(SHIFT),1)
+CONFIG_DEFS += -DENABLE_SHIFT_BUTTON
+endif
+ifeq ($(LOG),1)
+CONFIG_DEFS += -DENABLE_JOYSTICK_SERIAL -DDEBUG_ENABLE_USB
+endif
+ifeq ($(PRODUCT_NAME),MS)
+CONFIG_DEFS += -DPRODUCT_NAME_MS
+endif
 
 
 # Processor frequency.
@@ -107,13 +142,13 @@ FORMAT = ihex
 
 
 # Target file name (without extension).
-TARGET = Joystick
+TARGET = $(OBJDIR)/Joystick
 
 
 # Object files directory
 #     To put object files in current directory, use a dot (.), do NOT make
 #     this an empty or blank macro!
-OBJDIR = .
+OBJDIR = build/$(CONFIG_TAG)
 
 
 # Path to the LUFA library
@@ -195,6 +230,7 @@ CDEFS += -DHID_MAX_REPORT_IDS=20
 CDEFS += -DHID_MAX_REPORTITEMS=35
 CDEFS += -DBOARD=BOARD_$(BOARD) -DARCH=ARCH_$(ARCH)
 CDEFS += $(LUFA_OPTS)
+CDEFS += $(CONFIG_DEFS)
 
 
 # Place -D or -U options here for ASM sources
@@ -202,6 +238,7 @@ ADEFS  = -DF_CPU=$(F_CPU)
 ADEFS += -DF_USB=$(F_USB)UL
 ADEFS += -DBOARD=BOARD_$(BOARD)
 ADEFS += $(LUFA_OPTS)
+ADEFS += $(CONFIG_DEFS)
 
 # Place -D or -U options here for C++ sources
 CPPDEFS  = -DF_CPU=$(F_CPU)UL
@@ -237,7 +274,7 @@ CFLAGS += -Wstrict-prototypes
 #CFLAGS += -Wundef
 #CFLAGS += -Wunreachable-code
 #CFLAGS += -Wsign-compare
-CFLAGS += -Wa,-adhlns=$(<:%.c=$(OBJDIR)/%.lst)
+CFLAGS += -Wa,-adhlns=$(OBJDIR)/$(<F:%.c=%.lst)
 CFLAGS += $(patsubst %,-I%,$(EXTRAINCDIRS))
 CFLAGS += $(CSTANDARD)
 
@@ -264,7 +301,7 @@ CPPFLAGS += -Wundef
 #CPPFLAGS += -Wstrict-prototypes
 #CPPFLAGS += -Wunreachable-code
 #CPPFLAGS += -Wsign-compare
-CPPFLAGS += -Wa,-adhlns=$(<:%.cpp=$(OBJDIR)/%.lst)
+CPPFLAGS += -Wa,-adhlns=$(OBJDIR)/$(<F:%.cpp=%.lst)
 CPPFLAGS += $(patsubst %,-I%,$(EXTRAINCDIRS))
 #CPPFLAGS += $(CSTANDARD)
 
@@ -278,7 +315,7 @@ CPPFLAGS += $(patsubst %,-I%,$(EXTRAINCDIRS))
 #             files -- see avr-libc docs [FIXME: not yet described there]
 #  -listing-cont-lines: Sets the maximum number of continuation lines of hex
 #       dump that will be displayed for a given single line of source input.
-ASFLAGS = $(ADEFS) -Wa,-adhlns=$(<:%.S=$(OBJDIR)/%.lst),-gstabs,--listing-cont-lines=100
+ASFLAGS = $(ADEFS) -Wa,-adhlns=$(OBJDIR)/$(<F:%.S=%.lst),-gstabs,--listing-cont-lines=100
 
 
 #---------------- Library Options ----------------
@@ -455,11 +492,11 @@ MSG_CREATING_LIBRARY = Creating library:
 OBJ = $(SRC:%.c=$(OBJDIR)/%.o) $(CPPSRC:%.cpp=$(OBJDIR)/%.o) $(ASRC:%.S=$(OBJDIR)/%.o)
 
 # Define all listing files.
-LST = $(SRC:%.c=$(OBJDIR)/%.lst) $(CPPSRC:%.cpp=$(OBJDIR)/%.lst) $(ASRC:%.S=$(OBJDIR)/%.lst)
+LST = $(addprefix $(OBJDIR)/,$(notdir $(SRC:%.c=%.lst)) $(notdir $(CPPSRC:%.cpp=%.lst)) $(notdir $(ASRC:%.S=%.lst)))
 
 
 # Compiler flags to generate dependency files.
-GENDEPFLAGS = -MMD -MP -MF .dep/$(@F).d
+GENDEPFLAGS = -MMD -MP -MF $(OBJDIR)/.dep/$(@F).d
 
 
 # Combine all necessary flags and optional flags.
@@ -474,6 +511,16 @@ ALL_ASFLAGS = -mmcu=$(MCU) -I. -x assembler-with-cpp $(ASFLAGS)
 
 # Default target.
 all: begin gccversion sizebefore build sizeafter end
+
+# Six released v0.5 variants (three configurations, logging off and on).
+all-variants:
+	@set -e; \
+	$(MAKE) --no-print-directory BOARD=TEENSY2 TRIM=1 SHIFT=0 LOG=0 PRODUCT_NAME=LUFA all; \
+	$(MAKE) --no-print-directory BOARD=TEENSY2 TRIM=1 SHIFT=0 LOG=1 PRODUCT_NAME=LUFA all; \
+	$(MAKE) --no-print-directory BOARD=TEENSY2 TRIM=0 SHIFT=1 LOG=0 PRODUCT_NAME=MS all; \
+	$(MAKE) --no-print-directory BOARD=TEENSY2 TRIM=0 SHIFT=1 LOG=1 PRODUCT_NAME=MS all; \
+	$(MAKE) --no-print-directory BOARD=MICRO  TRIM=0 SHIFT=1 LOG=0 PRODUCT_NAME=MS all; \
+	$(MAKE) --no-print-directory BOARD=MICRO  TRIM=0 SHIFT=1 LOG=1 PRODUCT_NAME=MS all
 
 # Change the build target to build a HEX file or a library.
 build: elf hex eep lss sym
@@ -697,11 +744,11 @@ clean_list :
 	$(REMOVE) $(TARGET).sym
 	$(REMOVE) $(TARGET).lss
 	$(REMOVE) $(SRC:%.c=$(OBJDIR)/%.o) $(CPPSRC:%.cpp=$(OBJDIR)/%.o) $(ASRC:%.S=$(OBJDIR)/%.o)
-	$(REMOVE) $(SRC:%.c=$(OBJDIR)/%.lst) $(CPPSRC:%.cpp=$(OBJDIR)/%.lst) $(ASRC:%.S=$(OBJDIR)/%.lst)
+	$(REMOVE) $(LST)
 	$(REMOVE) $(SRC:.c=.s)
 	$(REMOVE) $(SRC:.c=.d)
 	$(REMOVE) $(SRC:.c=.i)
-	$(REMOVEDIR) .dep
+	$(REMOVEDIR) build
 
 doxygen:
 	@echo Generating Project Documentation \($(TARGET)\)...
@@ -721,15 +768,16 @@ checksource:
 
 
 # Create object files directory
-$(shell mkdir $(OBJDIR) 2>/dev/null)
+$(shell mkdir -p $(OBJDIR)/.dep $(dir $(OBJ)) 2>/dev/null)
 
 
 # Include the dependency files.
--include $(shell mkdir .dep 2>/dev/null) $(wildcard .dep/*)
+-include $(wildcard $(OBJDIR)/.dep/*)
 
 
 # Listing of phony targets.
 .PHONY : all begin finish end sizebefore sizeafter gccversion \
 build elf hex eep lss sym coff extcoff doxygen clean          \
+all-variants                                                \
 clean_list clean_doxygen program dfu flip flip-ee dfu-ee      \
 debug gdb-config checksource
