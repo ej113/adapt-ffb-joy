@@ -61,12 +61,18 @@ const USB_Descriptor_HIDReport_Datatype_t PROGMEM JoystickReport[] =
     HID_RI_COLLECTION(8, 0x00), // Physical
         HID_RI_USAGE(8, 0x30), // Usage X
         HID_RI_USAGE(8, 0x31), // Usage Y
+#ifndef FOUR_AXIS_REPORT
         HID_RI_USAGE(8, 0x32), // Usage Z
+#endif
         HID_RI_LOGICAL_MINIMUM(16, -512),
         HID_RI_LOGICAL_MAXIMUM(16, 511),
         HID_RI_PHYSICAL_MINIMUM(8, 0),
         HID_RI_PHYSICAL_MAXIMUM(16, 1023),
+#ifdef FOUR_AXIS_REPORT
+        HID_RI_REPORT_COUNT(8, 0x02),
+#else
         HID_RI_REPORT_COUNT(8, 0x03),
+#endif
         HID_RI_REPORT_SIZE(8, 0x10),
         HID_RI_INPUT(8, HID_IOF_DATA | HID_IOF_VARIABLE | HID_IOF_ABSOLUTE),
 
@@ -86,6 +92,7 @@ const USB_Descriptor_HIDReport_Datatype_t PROGMEM JoystickReport[] =
 
 		0x65, 0x00,		//     UNIT (None)
 
+#ifndef FOUR_AXIS_REPORT
 		0x09, 0x33,     //   USAGE (Rx)
 		0x09, 0x34,		//   USAGE (Ry)
 	    HID_RI_LOGICAL_MINIMUM(8, 0),
@@ -95,9 +102,11 @@ const USB_Descriptor_HIDReport_Datatype_t PROGMEM JoystickReport[] =
         HID_RI_REPORT_SIZE(8, 0x08),
 	    HID_RI_REPORT_COUNT(8, 0x02),
 		HID_RI_INPUT(8, HID_IOF_DATA | HID_IOF_VARIABLE | HID_IOF_ABSOLUTE),
+#endif
 
     HID_RI_END_COLLECTION(0),
 
+#ifndef FOUR_AXIS_REPORT
 	0x09, 0x36,		//   USAGE (Rudder - hmm...actual rudder code 0xBA does not seem to work in Windows - so use slider)
     HID_RI_LOGICAL_MINIMUM(8, -128),
     HID_RI_LOGICAL_MAXIMUM(8, 127),
@@ -105,6 +114,7 @@ const USB_Descriptor_HIDReport_Datatype_t PROGMEM JoystickReport[] =
     HID_RI_REPORT_SIZE(8, 0x08),
     HID_RI_REPORT_COUNT(8, 0x01),
 	HID_RI_INPUT(8, HID_IOF_DATA | HID_IOF_VARIABLE | HID_IOF_ABSOLUTE),
+#endif
 
 	0x05, 0x02,                    //   USAGE_PAGE (Simulation Controls)
 
@@ -1768,16 +1778,28 @@ const USB_Descriptor_String_t PROGMEM ManufacturerString =
  */
 const USB_Descriptor_String_t PROGMEM ProductStringJoystick =
 {
+#ifdef PRODUCT_NAME_MS
+	.Header                 = {.Size = USB_STRING_LEN(20), .Type = DTYPE_String},
+
+	.UnicodeString          = L"MS SidewinderPro FFB"
+#else
 	.Header                 = {.Size = USB_STRING_LEN(18), .Type = DTYPE_String},
 
 	.UnicodeString          = L"LUFA Joystick wFFB"
+#endif
 };
 
 const USB_Descriptor_String_t PROGMEM ProductStringWheel =
 {
+#ifdef PRODUCT_NAME_MS
+	.Header                 = {.Size = USB_STRING_LEN(22), .Type = DTYPE_String},
+
+	.UnicodeString          = L"MS SidewinderWheel FFB"
+#else
 	.Header                 = {.Size = USB_STRING_LEN(15), .Type = DTYPE_String},
 
 	.UnicodeString          = L"LUFA Wheel wFFB"
+#endif
 };
 
 /** This function is called by the library when in device mode, and must be overridden (see library "USB Descriptors"

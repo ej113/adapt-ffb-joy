@@ -270,19 +270,36 @@ int Joystick_CreateInputReport(uint8_t inReportId, USB_JoystickReport_Data_t* co
 		outReportData->Y = (sw_report[1] >> 2) + ((sw_report[2] & 0x0F) << 6);
 		if (sw_report[2] & 0x08)
 			outReportData->Y |= (0b11111100 << 8);
+#ifdef ENABLE_SHIFT_BUTTON
+		// Button 9 shifts buttons 1-8 to 9-16; the shift button itself is not reported.
+		if ((sw_report[4] & 0b01000000) == 0b01000000)
+			{
+			sw_report[4] &= 0b10111111;
+			outReportData->Button = ((sw_report[4] & 0x7F) << 10) + ((sw_report[3] & 0xC0) << 2);
+			}
+		else
+			{
+			outReportData->Button = ((sw_report[4] & 0x7F) << 2) + ((sw_report[3] & 0xC0) >> 6);
+			}
+#else
 		outReportData->Button = ((sw_report[4] & 0x7F) << 2) + ((sw_report[3] & 0xC0) >> 6);
+#endif
 		outReportData->Hat = sw_report[2] >> 4;
 		outReportData->Rz = (sw_report[3] & 0x3f) - 32;
 		outReportData->Throttle = ((sw_report[5] & 0x3f) << 1) + (sw_report[4] >> 7);
 		if (sw_report[5] & 0x20)
 			outReportData->Throttle |= 0b11000000;
 
+#ifndef FOUR_AXIS_REPORT
 		outReportData->Z = 0;	// not used at the moment
+#endif
 
 		// Get data from additional controls
+#ifndef FOUR_AXIS_REPORT
 		outReportData->Rudder = (added_controls_adc.pedal2 - added_controls_adc.pedal1) / 2 - 128;	// Combine two pedals into a single rudder
 		outReportData->Rx = added_controls_adc.trim2;	// rudder trim
 		outReportData->Ry = added_controls_adc.trim1;	// elevator trim
+#endif
 		}
 
 /*

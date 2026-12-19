@@ -41,9 +41,13 @@ typedef struct
 	uint8_t	reportId;	// =1
 	int16_t  X;
 	int16_t  Y;
+#ifndef FOUR_AXIS_REPORT
 	int16_t  Z;
 	int8_t  Rz, Rx, Ry;
 	uint8_t  Rudder;
+#else
+	int8_t  Rz;
+#endif
 	uint8_t  Throttle;
 	uint16_t Button;
 	uint8_t Hat;

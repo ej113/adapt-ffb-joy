@@ -84,7 +84,9 @@
 // Hardware specific definitions
 
 #define	LEDPORT		PORTD
+#ifndef LEDBIT
 #define	LEDBIT		PD6
+#endif
 
 #define TRGDDR		DDRB
 
@@ -92,7 +94,9 @@
 #define TRGX1BIT	DDB4
 
 #define	BUTPIN		PINB
+#ifndef BUT1
 #define	BUT1		PB0
+#endif
 #define	BUT2		PB1
 #define	BUT3		PB2
 #define	BUT4		PB3
