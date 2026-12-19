@@ -27,7 +27,7 @@
 # make all-variants = Build the six released v0.5 variants and their logging counterparts.
 #
 # Variant switches (see "Variant configuration" below):
-#   make BOARD=MICRO TRIM=0 SHIFT=1 LOG=1 PRODUCT_NAME=MS
+#   make BOARD=MICRO TRIM=0 SHIFT=1 LOG=1
 #
 # make clean = Clean out built project files.
 #
@@ -75,22 +75,20 @@ ARCH = AVR8
 
 # ---------------- Variant configuration ----------------
 # Knobs can be overridden on the command line, e.g.
-#   make BOARD=MICRO TRIM=0 SHIFT=1 LOG=1 PRODUCT_NAME=MS
+#   make BOARD=MICRO TRIM=0 SHIFT=1 LOG=1
 # Defaults reproduce the base build (Teensy2, trim axes, no shift, no logging).
 BOARD        ?= TEENSY2
 TRIM         ?= 1
 SHIFT        ?= 0
 LOG          ?= 0
-PRODUCT_NAME ?= LUFA
 
 $(if $(filter $(BOARD),TEENSY2 MICRO),,$(error BOARD must be TEENSY2 or MICRO))
 $(if $(filter $(TRIM),0 1),,$(error TRIM must be 0 or 1))
 $(if $(filter $(SHIFT),0 1),,$(error SHIFT must be 0 or 1))
 $(if $(filter $(LOG),0 1),,$(error LOG must be 0 or 1))
-$(if $(filter $(PRODUCT_NAME),LUFA MS),,$(error PRODUCT_NAME must be LUFA or MS))
 
 # Each configuration gets its own build tree: -D changes are invisible to dependency files.
-CONFIG_TAG = $(BOARD)-$(if $(filter 1,$(TRIM)),trim,4axis)-shift$(SHIFT)-$(if $(filter 1,$(LOG)),LOG,nolog)-$(PRODUCT_NAME)
+CONFIG_TAG = $(BOARD)-$(if $(filter 1,$(TRIM)),trim,4axis)-shift$(SHIFT)-$(if $(filter 1,$(LOG)),LOG,nolog)
 CONFIG_DEFS =
 ifeq ($(BOARD),MICRO)
 CONFIG_DEFS += -DMICRO_PINOUT -DBUT1=PB6 -DLEDBIT=PD5
@@ -103,9 +101,6 @@ CONFIG_DEFS += -DENABLE_SHIFT_BUTTON
 endif
 ifeq ($(LOG),1)
 CONFIG_DEFS += -DENABLE_JOYSTICK_SERIAL -DDEBUG_ENABLE_USB
-endif
-ifeq ($(PRODUCT_NAME),MS)
-CONFIG_DEFS += -DPRODUCT_NAME_MS
 endif
 
 
@@ -515,12 +510,12 @@ all: begin gccversion sizebefore build sizeafter end
 # Six released v0.5 variants (three configurations, logging off and on).
 all-variants:
 	@set -e; \
-	$(MAKE) --no-print-directory BOARD=TEENSY2 TRIM=1 SHIFT=0 LOG=0 PRODUCT_NAME=LUFA all; \
-	$(MAKE) --no-print-directory BOARD=TEENSY2 TRIM=1 SHIFT=0 LOG=1 PRODUCT_NAME=LUFA all; \
-	$(MAKE) --no-print-directory BOARD=TEENSY2 TRIM=0 SHIFT=1 LOG=0 PRODUCT_NAME=MS all; \
-	$(MAKE) --no-print-directory BOARD=TEENSY2 TRIM=0 SHIFT=1 LOG=1 PRODUCT_NAME=MS all; \
-	$(MAKE) --no-print-directory BOARD=MICRO  TRIM=0 SHIFT=1 LOG=0 PRODUCT_NAME=MS all; \
-	$(MAKE) --no-print-directory BOARD=MICRO  TRIM=0 SHIFT=1 LOG=1 PRODUCT_NAME=MS all
+	$(MAKE) --no-print-directory BOARD=TEENSY2 TRIM=1 SHIFT=0 LOG=0 all; \
+	$(MAKE) --no-print-directory BOARD=TEENSY2 TRIM=1 SHIFT=0 LOG=1 all; \
+	$(MAKE) --no-print-directory BOARD=TEENSY2 TRIM=0 SHIFT=1 LOG=0 all; \
+	$(MAKE) --no-print-directory BOARD=TEENSY2 TRIM=0 SHIFT=1 LOG=1 all; \
+	$(MAKE) --no-print-directory BOARD=MICRO  TRIM=0 SHIFT=1 LOG=0 all; \
+	$(MAKE) --no-print-directory BOARD=MICRO  TRIM=0 SHIFT=1 LOG=1 all
 
 # Change the build target to build a HEX file or a library.
 build: elf hex eep lss sym

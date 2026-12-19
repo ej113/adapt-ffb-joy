@@ -1778,28 +1778,16 @@ const USB_Descriptor_String_t PROGMEM ManufacturerString =
  */
 const USB_Descriptor_String_t PROGMEM ProductStringJoystick =
 {
-#ifdef PRODUCT_NAME_MS
-	.Header                 = {.Size = USB_STRING_LEN(20), .Type = DTYPE_String},
+	.Header                 = {.Size = USB_STRING_LEN(21), .Type = DTYPE_String},
 
-	.UnicodeString          = L"MS SidewinderPro FFB"
-#else
-	.Header                 = {.Size = USB_STRING_LEN(18), .Type = DTYPE_String},
-
-	.UnicodeString          = L"LUFA Joystick wFFB"
-#endif
+	.UnicodeString          = L"MS SideWinder FFB Pro"
 };
 
 const USB_Descriptor_String_t PROGMEM ProductStringWheel =
 {
-#ifdef PRODUCT_NAME_MS
-	.Header                 = {.Size = USB_STRING_LEN(22), .Type = DTYPE_String},
+	.Header                 = {.Size = USB_STRING_LEN(23), .Type = DTYPE_String},
 
-	.UnicodeString          = L"MS SidewinderWheel FFB"
-#else
-	.Header                 = {.Size = USB_STRING_LEN(15), .Type = DTYPE_String},
-
-	.UnicodeString          = L"LUFA Wheel wFFB"
-#endif
+	.UnicodeString          = L"MS SideWinder FFB Wheel"
 };
 
 /** This function is called by the library when in device mode, and must be overridden (see library "USB Descriptors"
